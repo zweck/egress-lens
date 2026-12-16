@@ -16,7 +16,17 @@ export function netflow5(buf, now) {
     const bytes = buf.readUInt32BE(offset + 20);
     const age = (uptime - buf.readUInt32BE(offset + 28)) >>> 0;
     if (!privateIp(device) || internal(host) || !bytes || age > 900000) continue;
-    rows.push({ device, host, bytes, ts: now - age, tag: '', hints: [] });
+    const port = buf.readUInt16BE(offset + 34);
+    const proto = { 6: 'tcp', 17: 'udp' }[buf[offset + 38]];
+    rows.push({
+      device,
+      host,
+      bytes,
+      ts: now - age,
+      tag: '',
+      hints: [],
+      ...(port && proto ? { port, proto } : {}),
+    });
   }
   return rows;
 }
@@ -28,13 +38,7 @@ export class Gateway {
   start(config) {
     if (!config) return;
     const { bind, exporter, port = 2055 } = config;
-    if (
-      !privateIp(bind) ||
-      !privateIp(exporter) ||
-      !Number.isInteger(port) ||
-      port < 1024 ||
-      port > 65535
-    )
+    if (!privateIp(bind) || !privateIp(exporter) || !Number.isInteger(port) || port < 1024 || port > 65535)
       throw Error('Set private LAN IPv4 bind and exporter addresses and a valid non-privileged port.');
     this.status = 'Waiting for NetFlow v5';
     const socket = createSocket('udp4');
@@ -74,8 +78,7 @@ export class LogFeed {
   async snapshot(now) {
     try {
       const files = await Promise.all(this.paths.map((p) => stat(p)));
-      if (files.some((f) => !f.isFile()) || files.reduce((n, f) => n + f.size, 0) > 33554432)
-        throw Error();
+      if (files.some((f) => !f.isFile()) || files.reduce((n, f) => n + f.size, 0) > 33554432) throw Error();
       const stamp = files.map((f) => [f.ino, f.size, f.mtimeMs].join(':')).join(',');
       if (stamp !== this.stamp) {
         const result = parse(await Promise.all(this.paths.map((p) => readFile(p, 'utf8'))));

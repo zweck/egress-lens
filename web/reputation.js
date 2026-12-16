@@ -504,9 +504,10 @@ export async function networkDirectory(encoded) {
   const v4 = view.getUint32(0),
     v6 = view.getUint32(4);
   const tables = { 4: rangeIndex(view, 8, v4, 4), 6: rangeIndex(view, 8 + v4, v6, 6) };
-  const { owners, cloud, dates, drop } = JSON.parse(
+  const { owners, cloud, dates, drop, asns = [] } = JSON.parse(
     new TextDecoder().decode(new Uint8Array(data, 8 + v4 + v6)),
   );
+  const blockedAS = new Set(asns);
   const provider = prefixIndex(cloud),
     advisory = prefixIndex(drop);
   function resolve(text) {
@@ -519,6 +520,8 @@ export async function networkDirectory(encoded) {
     const found = tables[address.version](address.value);
     if (found) {
       const [asn, cc, description] = owners[found.owner];
+      profile.dropASDate = dates.dropAS;
+      profile.dropAS = blockedAS.has(asn);
       const name = description.split(' - ').slice(1).join(' - ') || description;
       const country = /^[A-Z]{2}$/.test(cc) ? (regions?.of(cc) ?? cc) : '';
       Object.assign(profile, { asn, operator: name, country, cc, description, range: found.range });
@@ -625,5 +628,53 @@ export function activitySummary(events, deviceTotal) {
     measured,
     share: deviceTotal > 0 && total != null ? total / deviceTotal : null,
     protocols: [...protocols],
+  };
+}
+
+// Per-device evidence only. Never infer a port from a hostname or bytes from a gateway sample.
+export function threatScan(flows, resolve, now = Date.now()) {
+  const findings = new Map(),
+    mail = new Map(),
+    addresses = new Set(),
+    checked = new Set(),
+    operators = new Set();
+  let portRecords = 0;
+  function flag(flow, evidence) {
+    const key = JSON.stringify([flow.device, flow.host]);
+    if (!findings.has(key)) findings.set(key, { device: flow.device, host: flow.host, evidence: new Set() });
+    findings.get(key).evidence.add(evidence);
+  }
+  for (const f of flows) {
+    const p = resolve(f.ip || f.host);
+    if (p && !p.special) {
+      addresses.add(p.ip);
+      const status = advisoryStatus(p, now);
+      if (['Listed', 'No match'].includes(status)) checked.add(p.ip);
+      if (status === 'Listed') flag(f, 'Spamhaus DROP · ' + p.ip + ' in ' + p.dropRange);
+      const asStatus = advisoryStatus({ dropDate: p.dropASDate, dropRange: p.dropAS }, now);
+      if (p.asn && ['Listed', 'No match'].includes(asStatus)) operators.add(p.asn);
+      if (p.asn && asStatus === 'Listed') flag(f, 'Spamhaus ASN-DROP · ' + p.ip + ' on AS' + p.asn);
+    }
+    if (f.mailChecked || (f.port && f.proto)) portRecords++;
+    if (!f.port) continue;
+    if (Number(f.port) !== 25 || !/^(tcp|6)$/i.test(String(f.proto)) || p?.special) continue;
+    if (!mail.has(f.device)) mail.set(f.device, new Map());
+    mail.get(f.device).set(p?.ip || f.host, f);
+  }
+  for (const destinations of mail.values()) {
+    for (const flow of destinations.values())
+      flag(
+        flow,
+        destinations.size >= 5
+          ? 'Possible bulk mail · TCP port 25 to ' + destinations.size + ' destinations'
+          : 'Direct mail traffic · TCP port 25',
+      );
+  }
+  return {
+    findings: [...findings.values()],
+    addresses: addresses.size,
+    checked: checked.size,
+    operators: operators.size,
+    portRecords,
   };
 }

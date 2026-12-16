@@ -45,6 +45,11 @@ on_client ping -c 1 -W 2 1.1.1.1
 read -r -t 8 sample <&"${GW[0]}"
 echo "$sample"
 [[ "$sample" == *'"10.42.7.33", "1.1.1.1", 84'* ]]
+# A test connection in the client namespace should increment only the mail counter.
+on_client python3 -c 'import socket; socket.socket().connect_ex(("1.1.1.1",25))'
+read -r -t 8 mail <&"${GW[0]}"
+[[ "$mail" == *'"mail"'* && "$mail" != *'"outbound"'* ]]
+python3 -B ../test/firewall-netns.py "$client" "$router"
 exec {GW[1]}>&-
 wait "$pid"
 [[ $(cat /proc/sys/net/ipv4/conf/wifi0/send_redirects) == 1 ]]

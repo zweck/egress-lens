@@ -93,9 +93,21 @@ export class Sharing {
         else if (this.phase !== 'stopping' && Array.isArray(event.changes)) {
           this.phase = 'on';
           this.last = Date.now();
-          for (const [device, host, bytes] of event.changes) {
+          for (const [device, host, bytes, type] of event.changes) {
             if (isIPv4(device) && isIPv4(host) && !internal(host) && Number.isSafeInteger(bytes) && bytes > 0)
-              this.flows.push({ device, host, bytes, ts: this.last, tag: '', hints: [] });
+              this.flows.push({
+                device,
+                host,
+                bytes,
+                ts: this.last,
+                tag: '',
+                hints: [],
+                ...(type === 'mail'
+                  ? { port: 25, proto: 'tcp' }
+                  : type === 'outbound'
+                    ? { mailChecked: true }
+                    : {}),
+              });
           }
           this.flows = this.flows.slice(-20000);
         }

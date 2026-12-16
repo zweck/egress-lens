@@ -8,6 +8,7 @@ import {
   networkActivity,
   advisoryStatus,
   activitySummary,
+  threatScan,
 } from '../web/reputation.js';
 import { parse } from '../web/parse.js';
 
@@ -43,7 +44,15 @@ async function smallDirectory() {
   const metadata = Buffer.from(
     JSON.stringify({
       owners: [null, [64513, 'GB', 'TEST - Example operator'], [64514, '', 'Other']],
-      dates: { v4: '2026-01-01', v6: '2026-01-01', drop4: stamp, drop6: stamp, aws: '2026-01-01' },
+      asns: [64514],
+      dates: {
+        dropAS: stamp,
+        v4: '2026-01-01',
+        v6: '2026-01-01',
+        drop4: stamp,
+        drop6: stamp,
+        aws: '2026-01-01',
+      },
       cloud: [
         ['1.1.0.0/16', 'AWS', 'test-1', 'AMAZON'],
         ['1.1.1.0/24', 'AWS', 'test-1', 'EXAMPLE'],
@@ -161,4 +170,28 @@ test('imports retain server IPs alongside hostnames without including request bo
   ]).flows;
   assert.equal(other.ip, '1.1.1.2');
   assert.equal(other.payloads, undefined);
+});
+
+test('threat scan distinguishes range and ASN evidence, expires both, and groups TCP mail by source', async () => {
+  const db = await smallDirectory();
+  const flows = ['1.1.1.255', '8.8.8.1', '1.1.1.1'].map((host) => ({ host, device: 'phone' }));
+  const result = threatScan(flows, db.resolve, now);
+  assert.equal(result.findings.length, 2);
+  assert.match([...result.findings[0].evidence][0], /DROP .*1.1.1.255\/32/);
+  assert.match([...result.findings[1].evidence][0], /ASN-DROP .*64514/);
+  assert.equal(threatScan(flows, db.resolve, now + 73 * 3600000).findings.length, 0);
+  const mail = Array.from({ length: 5 }, (_, i) => ({
+    device: 'desktop',
+    host: '1.1.1.' + (i + 1),
+    proto: 'tcp',
+    port: 25,
+  }));
+  const other = [
+    { ...mail[0], device: 'laptop' },
+    { ...mail[0], device: 'phone', proto: 'udp' },
+  ];
+  const combined = threatScan([...mail, ...mail, ...other], db.resolve, now);
+  assert.equal(combined.findings.length, 6);
+  assert.match([...combined.findings[0].evidence][0], /bulk mail .*5 destinations/);
+  assert.match([...combined.findings[5].evidence][0], /Direct mail/);
 });

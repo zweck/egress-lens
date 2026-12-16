@@ -15,6 +15,7 @@ SOURCES = {
     'v6.gz': 'https://iptoasn.com/data/ip2asn-v6.tsv.gz',
     'drop_v4.json': 'https://www.spamhaus.org/drop/drop_v4.json',
     'drop_v6.json': 'https://www.spamhaus.org/drop/drop_v6.json',
+    'asndrop.json': 'https://www.spamhaus.org/drop/asndrop.json',
     'aws.json': 'https://ip-ranges.amazonaws.com/ip-ranges.json',
     'gcp.json': 'https://www.gstatic.com/ipranges/cloud.json',
 }
@@ -95,7 +96,15 @@ def build(folder, dates, target):
             if net.version != family or net.prefixlen == 0:
                 raise ValueError('Unexpected DROP prefix')
             drop.append([str(net)])
-    meta = json.dumps(dict(owners=[None, *owners], cloud=cloud, dates=dates, drop=drop),
+    entries = [json.loads(line) for line in (folder/'asndrop.json').read_text().splitlines() if line]
+    metadata = entries.pop()
+    if not entries or metadata['type'] != 'metadata' or metadata['records'] != len(entries):
+        raise ValueError('Incomplete ASN-DROP list')
+    dates['dropAS'] = datetime.fromtimestamp(metadata['timestamp'], timezone.utc).isoformat()
+    asns = [int(entry['asn']) for entry in entries]
+    if any(n <= 0 or n >= 2**32 for n in asns):
+        raise ValueError('Invalid ASN-DROP entry')
+    meta = json.dumps(dict(asns=asns, owners=[None, *owners], cloud=cloud, dates=dates, drop=drop),
                       ensure_ascii=False, separators=(',', ':')).encode()
     data = len(v4).to_bytes(4, 'big') + len(v6).to_bytes(4, 'big') + v4 + v6 + meta
     encoded = base64.b64encode(gzip.compress(data, compresslevel=6, mtime=0))

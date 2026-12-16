@@ -1407,3 +1407,26 @@ nav button {
     font-size: 29px;
   }
 }
+#scanThreats.hasFindings {
+  color: #923912;
+  background: #fff5ec;
+}
+.scanFinding {
+  display: grid;
+  height: auto;
+  justify-content: stretch;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 9px;
+  gap: 3px;
+}
+.scanFinding small {
+  color: #923912;
+  font-size: 13px;
+}
+.blockAction {
+  margin: 12px 0 0;
+}

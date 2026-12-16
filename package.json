@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "firewall": "node live/firewall.js",
     "test": "node --test",
     "networks": "node scripts/networks.js",
     "scan": "node scan.js"

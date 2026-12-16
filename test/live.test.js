@@ -41,7 +41,7 @@ test('Windows and macOS report established connections with unknown bytes', () =
     ['darwin', 'tcp4 0 0 192.168.0.1.52631 203.0.113.8.443 ESTABLISHED'],
   ]) {
     const vals = sockets(os, text);
-    assert.deepEqual([...vals.values()], [{ host: '203.0.113.8', sent: null }]);
+    assert.deepEqual([...vals.values()], [{ host: '203.0.113.8', sent: null, port: 443 }]);
     const t = new LocalTraffic();
     t.sample(vals, 100);
     t.sample(vals, 200);

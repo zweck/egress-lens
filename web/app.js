@@ -7,6 +7,7 @@ import {
   networkDirectory,
   networkActivity,
   advisoryStatus,
+  threatScan,
   activitySummary,
 } from './reputation.js';
 
@@ -107,6 +108,69 @@ $('gatewayChip').onclick = () => {
     void updateSharing(true);
   }
 };
+function canBlock(r) {
+  return (
+    live && latest?.gateway === 'Wi-Fi gateway' && latest.covered.includes(r.device) && !$('firewall').hidden
+  );
+}
+function firewallLink(options) {
+  const url = new URL('/', location.href);
+  url.port = '8473';
+  if (options) url.hash = new URLSearchParams(options).toString();
+  location.assign(url);
+}
+$('firewall').onclick = () => firewallLink();
+let scan, evidenceByPair;
+$('scanThreats').onclick = () => {
+  const { findings, addresses, checked, operators, portRecords } = scan;
+  const rows = findings.map((item) => ({ ...item, evidence: [...item.evidence] }));
+  modal(
+    'Threat scan',
+    `
+    <p><b>${plural(rows.length, 'connection group')} to review</b> · ${time(Date.now())}</p>
+    <p>Spamhaus DROP checked ${checked} of ${addresses} public IPs. ASN-DROP checked ${plural(operators, 'operator')}. Direct mail checks covered ${portRecords} of ${input.flows.length} records.</p>
+    ${!directory ? '<p class="advisory">' + esc(stateLabel()) + '</p>' : ''}
+    ${directory && ['drop4', 'drop6', 'dropAS'].some((k) => advisoryStatus({ dropDate: directory.dates[k] }) !== 'No match') ? '<p class="advisory">Some lists are missing or outdated. Refresh the network directory on the PC.</p>' : ''}
+    ${portRecords < input.flows.length ? '<p class="note">Some records lack port information. Older live collectors need a restart for direct mail checks.</p>' : ''}
+    <p class="note">Local checks for the entire snapshot, including filtered rows. A match is a reason to investigate. Mail servers may use TCP port 25 legitimately. No message content is examined.</p>
+    <div id="scanRows"></div><button id="scanMore" hidden>Show more</button>
+    <p class="note">${esc(directory?.dates.credit || '')} · Lists older than 72 hours are skipped.</p>`,
+  );
+  let offset = 0;
+  const more = () => {
+    for (const row of rows.slice(offset, offset + 30)) {
+      const item = document.createElement('button');
+      item.className = 'scanFinding';
+      item.innerHTML =
+        '<strong>' +
+        esc(row.host) +
+        '</strong><span>' +
+        esc(row.device) +
+        '</span><small>' +
+        esc(row.evidence.slice(0, 5).join(' · ')) +
+        '</small>';
+      item.onclick = () => {
+        const record = results.find((r) => key(r) === key(row));
+        if (!record) {
+          item.textContent = 'This connection is no longer in the live window.';
+          return;
+        }
+        $('modal').close();
+        switchView('traffic');
+        $('search').value = row.host;
+        $('device').value = row.device;
+        filter();
+        page = Math.max(0, Math.floor(filtered.indexOf(record) / perPage));
+        choose(record);
+      };
+      $('scanRows').append(item);
+    }
+    offset += 30;
+    $('scanMore').hidden = offset >= rows.length;
+  };
+  $('scanMore').onclick = more;
+  more();
+};
 let directory,
   networkError = false,
   networkPage = 0,
@@ -199,10 +263,10 @@ function networkSources() {
     );
   const dates = directory.dates;
   const old = Date.now() - Date.parse(dates.v4) > 30 * 86400000;
-  return `<strong>Local directory</strong>${networkError?'<p>Refresh failed. Showing the last available directory.</p>':''}
+  return `<strong>Local directory</strong>${networkError ? '<p>Refresh failed. Showing the last available directory.</p>' : ''}
     <p>IPtoASN · IPv4 ${esc(dates.v4)} · IPv6 ${esc(dates.v6)}${old ? ' · Over 30 days old' : ''}<br>
     AWS ${esc(dates.aws)} · Google Cloud ${esc(dates.gcp)}<br>
-    Spamhaus DROP · IPv4 ${esc(dates.drop4.slice(0, 10))} · IPv6 ${esc(dates.drop6.slice(0, 10))}<br>${esc(dates.credit)}</p>
+    Spamhaus DROP · IPv4 ${esc(dates.drop4.slice(0, 10))} · IPv6 ${esc(dates.drop6.slice(0, 10))} · ASN-DROP ${esc(dates.dropAS?.slice(0, 10) || 'unavailable')}<br>${esc(dates.credit)}</p>
     <p>Countries describe network registration. Shared hosting can serve many apps. A list match calls for investigation. Absence from a list gives no assurance of safety.</p>`;
 }
 function showNetworks() {
@@ -219,7 +283,7 @@ function showNetworks() {
       hits.length
         ? `<button class="advisory" id="listHits">Review ${plural(hits.length, 'listed IP')}</button>`
         : directory && items.length
-          ? `<span>${stale ? 'DROP data needs refresh' : items.some((i) => i.profile.dropDate) ? 'No DROP matches' : 'No public IPs to check'}</span>`
+          ? `<span>${stale ? 'DROP data needs refresh' : items.some((i) => i.profile.dropDate) ? 'No IP range matches' : 'No public IPs to check'}</span>`
           : ''
     }`;
   if ($('listHits')) $('listHits').onclick = () => browseNetwork('drop:listed');
@@ -297,12 +361,14 @@ function ipFacts(item) {
           (p.cloud.services.length ? infoLine('Service labels', p.cloud.services.join(', ')) : '')
         : ''
     }
+    ${p.asn ? infoLine('Spamhaus ASN-DROP', advisoryStatus({ dropDate: p.dropASDate, dropRange: p.dropAS })) : ''}
     ${p.special ? '' : infoLine('Spamhaus DROP', status + (p.dropDate ? ' · ' + p.dropDate.slice(0, 10) : ''))}
     ${status === 'Listed' ? '<p class="advisory">This address matches ' + esc(p.dropRange) + '. Check the sending app and investigate unexpected activity.</p>' : ''}
     ${infoLine('Across devices', plural(item.devices.size, 'device') + ' · ' + amount(item))}
     ${item.devices.size > 1 ? infoLine('Observed sources', [...item.devices].slice(0, 4).join(', ') + (item.devices.size > 4 ? ' …' : '')) : ''}
     ${item.hosts.size ? infoLine('Logged hostnames', [...item.hosts].slice(0, 4).join(', ') + (item.hosts.size > 4 ? ' …' : '')) : ''}
     ${p.networkDate ? `<p class="note">IPtoASN ${esc(p.networkDate)}${Date.now() - Date.parse(p.networkDate) > 30 * 86400000 ? ' (over 30 days old)' : ''}${p.cloud ? ' · ' + esc(p.cloud.vendor) + ' ' + esc(p.cloud.date) : ''}. Registration and cloud regions may differ from server location. A network match cannot identify the exact app.</p>` : ''}
+    ${canBlock(selected) && p.asn && p.version === 4 ? `<button data-block="asn" data-target="AS${p.asn}">Block AS${p.asn}…</button>` : ''}
     ${net ? `<button data-network="${p.asn}">View ${plural(net.ips.size, 'IP')} on AS${p.asn} ${icon('right')}</button>` : ''}
   </section>`;
 }
@@ -434,6 +500,11 @@ function renderInput(refresh) {
 function update(keep = false) {
   results = classify(input.flows, trust);
   activity = networkActivity(input.flows, resolveAddress);
+  scan = threatScan(input.flows, resolveAddress);
+  evidenceByPair = new Map(scan.findings.map((f) => [key(f), [...f.evidence]]));
+  $('scanThreats').hidden = false;
+  $('scanLabel').textContent = 'Threat scan' + (scan.findings.length ? ' · ' + scan.findings.length : '');
+  $('scanThreats').classList.toggle('hasFindings', scan.findings.length > 0);
   filter(keep);
 }
 function amount(r) {
@@ -660,7 +731,8 @@ function draw() {
   $('detail').innerHTML = `<div class="line"><span class="kicker">${icon('list')}Inspector</span>${pill(r)}
     <button id="closeDetail" class="round" aria-label="Back to connections">${icon('close')}</button></div>
     <h2>${esc(r.host)}</h2><div class="route">${icon('device')}${esc(r.device)}<span>·</span>${time(r.last)}</div>
-    ${items.some(listed) ? '<button class="advisory" data-tab="Network">Spamhaus DROP match · Review network</button>' : ''}
+    ${canBlock(r) && !r.host.includes(':') ? `<button class="blockAction" data-block="${basicAddress(r.host) ? 'ip' : 'domain'}" data-target="${esc(r.host)}">Block destination…</button>` : ''}
+    ${evidenceByPair.has(key(r)) ? `<button class="advisory" id="showThreats">${esc(evidenceByPair.get(key(r))[0])} · Review</button>` : ''}
     <div class="segments">${['Overview', ...(items.length ? ['Network'] : []), 'Payload', 'Records'].map((s) => `<button id="tab${s}" data-tab="${s}" aria-pressed="${section === s}">${s}${s === 'Payload' && g.bodies.length ? ' (' + g.bodies.length + ')' : ''}</button>`).join('')}</div>
     ${content}`;
   if ($('bodyText')) $('bodyText').scrollTop = scroll;
@@ -698,6 +770,9 @@ $('detail').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const r = selected;
+  if (b.id === 'showThreats') return $('scanThreats').click();
+  if (b.dataset.block && canBlock(r))
+    return firewallLink({ kind: b.dataset.block, target: b.dataset.target, device: r.device });
   if (b.dataset.network) return browseNetwork('AS' + b.dataset.network);
   if (b.dataset.feedback) return sendFeedback(b.dataset.feedback);
   if (b.dataset.tab) {
@@ -902,6 +977,7 @@ $('save').onclick = () =>
         stats: input.stats,
         results,
         networkSources: directory?.dates ?? null,
+        threatScan: { ...scan, findings: scan.findings.map((f) => ({ ...f, evidence: [...f.evidence] })) },
         networks: [...activity.byIP.values()].map(
           ({ profile, hosts, devices, bytes, missing, records, first, last }) => ({
             ...profile,
@@ -925,7 +1001,7 @@ function leaveLive() {
   live = false;
   paused = false;
   latest = null;
-  $('gatewayChip').hidden = $('warnings').hidden = $('pause').hidden = true;
+  $('firewall').hidden = $('gatewayChip').hidden = $('warnings').hidden = $('pause').hidden = true;
   generation++;
   $('goLive').hidden = false;
   $('monitor').hidden = true;
@@ -1017,6 +1093,7 @@ async function updateSharing(change = false) {
 }
 $('sharingToggle').onclick = () => updateSharing(true);
 function coverage(snapshot) {
+  $('firewall').hidden = snapshot.platform !== 'linux' || location.port !== '8472';
   void updateSharing();
   const {
     at,

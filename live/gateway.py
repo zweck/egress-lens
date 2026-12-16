@@ -75,7 +75,9 @@ def rules(info):
     return f"""
 create table ip egress_lens
 add set ip egress_lens outbound {{ type ipv4_addr . ipv4_addr; flags dynamic,timeout; timeout 20m; size 16384; }}
+add set ip egress_lens mail {{ type ipv4_addr . ipv4_addr; flags dynamic,timeout; timeout 20m; size 4096; }}
 add chain ip egress_lens observe {{ type filter hook postrouting priority 90; policy accept; }}
+add rule ip egress_lens observe {match} tcp dport 25 update @mail {{ ip saddr . ip daddr counter }} return
 add rule ip egress_lens observe {match} update @outbound {{ ip saddr . ip daddr counter }}
 add chain ip egress_lens share {{ type nat hook postrouting priority 99; policy accept; }}
 add rule ip egress_lens share {match} masquerade
@@ -105,8 +107,8 @@ def setup(info, stack):
             stack.callback(command, 'iptables', '-w', '2', '-D', 'FORWARD', *args)
 
 
-def counters():
-    tables = json.loads(command('nft', '-j', 'list', 'set', 'ip', 'egress_lens', 'outbound'))
+def counters(name):
+    tables = json.loads(command('nft', '-j', 'list', 'set', 'ip', 'egress_lens', name))
     entries = next(t['set'] for t in tables['nftables'] if 'set' in t)
     for row in entries.get('elem', []):
         item = row['elem']
@@ -139,11 +141,13 @@ def serve(key):
                 setup(info, stack)
                 first = False
             current, changes = {}, []
-            for src, dst, total in counters():
-                before = previous.get((src, dst), 0)
-                current[src, dst] = total
-                if total != before:
-                    changes.append([src, dst, total - before if total > before else total])
+            for name in ('outbound', 'mail'):
+                for src, dst, total in counters(name):
+                    before = previous.get((name, src, dst), 0)
+                    current[name, src, dst] = total
+                    if total != before:
+                        delta = total - before if total > before else total
+                        changes.append([src, dst, delta, name])
             previous = current
             emit(changes=changes)
     emit(stopped=True)

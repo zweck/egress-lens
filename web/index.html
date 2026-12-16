@@ -70,6 +70,10 @@
         </div>
         <div class="actions">
           <button id="goLive" hidden><i data-icon="flow"></i>Return to live</button>
+          <button id="scanThreats" hidden>
+            <i data-icon="shield"></i><span id="scanLabel">Threat scan</span>
+          </button>
+          <button id="firewall" hidden>Firewall</button>
           <button id="gatewayChip" hidden>
             <i data-icon="link"></i><span id="gatewayLabel">Gateway</span>
           </button>
@@ -168,6 +172,10 @@
           <div id="sharing" class="block" hidden>
             <strong>Wi-Fi gateway</strong> <span id="sharingState"></span>
             <p id="sharingHelp"></p>
+            <p class="note">
+              Firewall controls use a separate Linux service. Start it with <code>npm run firewall</code> if
+              port 8473 is unavailable.
+            </p>
             <p id="sharingError" role="alert" hidden></p>
             <button id="sharingToggle" class="primary" disabled>Enable gateway</button>
           </div>

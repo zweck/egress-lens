@@ -37,6 +37,7 @@ On Windows and macOS, a dash in the **Sent** column means the local reader has n
 ## Explore the dashboard
 
 - **Traffic** groups records by device and destination. Pause the view, sort by bytes sent, or open a connection to see its timing and the evidence behind a finding.
+- **Threat scan** checks the current snapshot for Spamhaus IP and operator listings, direct mail traffic and possible bulk sending. Select a finding to inspect the device and evidence. [Coverage and limits](docs/guide.md#review-possible-spam-and-malicious-traffic)
 - **Networks** groups observed IPs by network operator. Inspect the address range, ASN, registration country, applicable cloud region and available advisory matches.
 - **Payloads** shows request bodies from HAR files or application logs that include them. Common secret fields are masked, but sensitive values can remain. Bodies stay in the importing tab and are excluded from report exports.
 - **Devices** distinguishes sources with observed traffic from neighbours seen only in the local cache. Select a source to filter the connection list.
@@ -63,6 +64,14 @@ A network operator can host many unrelated services. Its registration country ma
 ## Monitor more than one device
 
 The default monitor can only see local sockets. To inspect other devices you administer, [connect a NetFlow v5 exporter or rolling log feed](docs/guide.md#add-network-wide-coverage), or [set up the Linux Wi-Fi gateway](docs/guide.md#use-a-linux-pc-as-a-wi-fi-gateway). Changing the gateway affects connectivity. Restore client settings before disabling sharing.
+
+### Optional Linux gateway firewall
+
+With the Wi-Fi gateway running, launch `npm run firewall` in a second terminal. Open [Firewall on this PC](http://127.0.0.1:8473/) and approve **Start firewall**. Block a public IPv4 address, a network operator or a domain and its subdomains for one client or all gateway clients. Select a duration or keep the rule until removed. The DNS filter requires client configuration.
+
+[Setup, phone pairing and rollback](docs/guide.md#filter-gateway-traffic) · Review shared addresses before blocking them.
+
+![Gateway firewall with synthetic rules and blocked activity](docs/images/firewall.png)
 
 ## Command line
 

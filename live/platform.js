@@ -27,9 +27,7 @@ export function neighbours(os, text, local) {
   const candidates =
     os === 'linux'
       ? JSON.parse(text)
-          .filter(
-            (r) => r.lladdr && !r.state?.some((s) => ['FAILED', 'INCOMPLETE', 'NOARP'].includes(s)),
-          )
+          .filter((r) => r.lladdr && !r.state?.some((s) => ['FAILED', 'INCOMPLETE', 'NOARP'].includes(s)))
           .map((r) => r.dst)
       : os === 'darwin'
         ? text
@@ -75,11 +73,12 @@ export function sockets(os, text) {
   for (const line of text.trim().split(/\r?\n/)) {
     const fields = line.trim().split(/\s+/);
     let remote,
+      port,
       key,
       sent = null;
     if (os === 'linux') {
       if (fields.length < 4) continue;
-      remote = endpoint(fields[3], ':')[0];
+      [remote, port] = endpoint(fields[3], ':');
       key = line.match(/\bsk:([a-f\d]+)/i)?.[1] || fields[2] + '-' + fields[3];
       const value = line.match(/\bbytes_sent:(\d+)/);
       sent = value
@@ -87,16 +86,17 @@ export function sockets(os, text) {
         : 0;
     } else if (os === 'darwin') {
       if (!fields[0].startsWith('tcp') || fields[5] !== 'ESTABLISHED') continue;
-      remote = endpoint(fields[4], '.')[0];
+      [remote, port] = endpoint(fields[4], '.');
       key = fields[3] + '-' + fields[4];
     } else {
       if (fields.length !== 4) continue;
       remote = fields[2];
+      port = Number(fields[3]);
       key = fields.join('-');
     }
     const host = hostName(remote);
     if (!host || !isIP(host.replace(/[\[\]]/g, '')) || internal(host)) continue;
-    results.set(key, { host, sent });
+    results.set(key, { host, sent, port });
   }
   return results;
 }
@@ -119,17 +119,17 @@ export class LocalTraffic {
   previous;
   samples = [];
   sample(current, now) {
-    for (const [key, { sent, host }] of current) {
+    for (const [key, { sent, host, port }] of current) {
       const old = this.previous?.get(key);
       if (!this.previous) {
-        if (sent === null) this.samples.push({ key, host, ts: now, bytes: null });
+        if (sent === null) this.samples.push({ key, host, port, ts: now, bytes: null });
         continue;
       }
       if (sent === null) {
-        if (!old) this.samples.push({ key, host, ts: now, bytes: null });
+        if (!old) this.samples.push({ key, host, port, ts: now, bytes: null });
       } else {
         const delta = sent - (old?.sent ?? 0);
-        if (delta > 0) this.samples.push({ key, host, ts: now, bytes: delta });
+        if (delta > 0) this.samples.push({ key, host, port, ts: now, bytes: delta });
       }
     }
     this.previous = current;
@@ -137,9 +137,18 @@ export class LocalTraffic {
   flows(since) {
     this.samples = this.samples.filter((s) => s.ts >= since).slice(-50000);
     const grouped = new Map();
-    for (const { key, host, ts, bytes } of this.samples) {
+    for (const { key, host, port, ts, bytes } of this.samples) {
       if (!grouped.has(key))
-        grouped.set(key, { device: 'This computer', host, ts, bytes, hints: [], tag: '' });
+        grouped.set(key, {
+          device: 'This computer',
+          host,
+          port,
+          proto: 'tcp',
+          ts,
+          bytes,
+          hints: [],
+          tag: '',
+        });
       else grouped.get(key).bytes += bytes;
     }
     return [...grouped.values()];
@@ -151,13 +160,9 @@ export async function notify(count) {
   const title = 'Egress Lens';
   const body =
     count + ' new network ' + (count === 1 ? 'warning' : 'warnings') + '. Review the local dashboard.';
-  if (process.platform === 'linux')
-    return run('notify-send', ['-a', title, '-u', 'normal', title, body]);
+  if (process.platform === 'linux') return run('notify-send', ['-a', title, '-u', 'normal', title, body]);
   if (process.platform === 'darwin')
-    return run('/usr/bin/osascript', [
-      '-e',
-      'display notification "' + body + '" with title "Egress Lens"',
-    ]);
+    return run('/usr/bin/osascript', ['-e', 'display notification "' + body + '" with title "Egress Lens"']);
   return ps(
     "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; $n=New-Object System.Windows.Forms.NotifyIcon; $n.Icon=[Drawing.SystemIcons]::Warning; $n.Visible=$true; $n.ShowBalloonTip(6000,'Egress Lens','" +
       body +

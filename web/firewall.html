@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Egress Lens · Firewall</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/firewall.css" />
+    <script type="module" src="/firewall.js"></script>
+  </head>
+  <body>
+    <div class="silk" aria-hidden="true">
+      <svg viewBox="0 0 1550 560" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="foil" x1="0" x2=".12" y1="0" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".18" stop-color="#d2d2d2" />
+            <stop offset=".48" stop-color="#929292" />
+            <stop offset=".77" stop-color="#363636" />
+            <stop offset="1" stop-color="#111" />
+          </linearGradient>
+          <linearGradient id="edge" x1=".3" x2=".65" y1=".1" y2=".85">
+            <stop stop-color="#111" />
+            <stop offset=".36" stop-color="#555" />
+            <stop offset=".57" stop-color="#e6e6e6" />
+            <stop offset=".7" stop-color="#fafafa" />
+            <stop offset="1" stop-color="#828282" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#foil)" d="M280 395C785 440 992 -128 1640 99L1640 500H0Z" />
+        <path fill="url(#edge)" d="M490 390C862 300 922 98 1324 165Q1482 190 1640 105V620H0Z" />
+        <path fill="url(#foil)" d="M150 410C710 109 1040 507 1650 -67V560H0Z" />
+        <g id="threads" fill="none" stroke="#fff" stroke-width=".8"></g>
+      </svg>
+    </div>
+    <header>
+      <div class="wrap line top">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="17.6" stroke="currentColor" stroke-width="3" />
+            <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="7.5" fill="currentColor" />
+            <circle cx="22" cy="17" r="2" fill="white" /></svg
+          >Egress Lens
+        </div>
+        <div class="actions">
+          <button id="logout" hidden>Sign out</button><button id="back">← Traffic</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <div class="over" id="scope">Wi-Fi gateway</div>
+          <h1>Firewall</h1>
+        </div>
+        <div class="actions" id="pairTools" hidden>
+          <button id="pair">Pair phone</button>
+          <button id="revoke">Revoke access</button>
+        </div>
+      </section>
+      <p id="error" role="alert"></p>
+      <p id="code" class="glass" hidden></p>
+      <form class="glass" id="login" hidden>
+        <h2>Pair this browser</h2>
+        <p>
+          Open Firewall on the PC and select Pair phone. Enter the eight-digit code here for eight hours of
+          rule access.
+        </p>
+        <div class="actions">
+          <input
+            id="pin"
+            aria-label="Pairing code"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            required
+            maxlength="8"
+            autocomplete="one-time-code"
+          /><button class="primary">Pair</button>
+        </div>
+      </form>
+      <div id="console" hidden>
+        <section class="glass line" id="status">
+          <div>
+            <h2 id="phase" aria-live="polite"></h2>
+            <p id="hint"></p>
+          </div>
+          <div class="actions" id="power">
+            <label><input type="checkbox" id="dns" checked /> DNS filter</label
+            ><button id="toggle" class="primary">Start firewall</button>
+          </div>
+        </section>
+        <div class="ruleLayout">
+          <aside>
+            <form class="glass" id="add">
+              <h2>New rule</h2>
+              <label
+                >Block by<select id="kind">
+                  <option value="ip">IPv4 address</option>
+                  <option value="domain">Domain &amp; subdomains</option>
+                  <option value="asn">Network operator (ASN)</option>
+                </select></label
+              >
+              <label
+                >Destination<input
+                  id="target"
+                  required
+                  maxlength="253"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+              /></label>
+              <label
+                >Apply to<input
+                  id="device"
+                  list="clients"
+                  required
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Client IPv4 address"
+              /></label>
+              <datalist id="clients"></datalist>
+              <label class="actions"><input id="all" type="checkbox" /> All gateway clients</label>
+              <label
+                >Duration<select id="duration">
+                  <option value="15">15 minutes</option>
+                  <option value="60" selected>1 hour</option>
+                  <option value="1440">24 hours</option>
+                  <option value="0">Until removed</option>
+                </select></label
+              >
+              <p id="impact"></p>
+              <button id="submit" class="primary">Save rule</button>
+            </form>
+            <details class="glass">
+              <summary>Coverage &amp; DNS setup</summary>
+              <p>
+                IP and operator rules apply to forwarded IPv4. The PC itself, IPv6 and traffic outside this
+                gateway are excluded. Device rules follow the IP address. Reserve it on your router to avoid
+                reassignment.
+              </p>
+              <p id="dnsInfo"></p>
+              <p>
+                Cached answers, alternate resolvers, private DNS and VPNs can bypass domain rules. Restore the
+                original DNS before stopping filtering or sharing.
+              </p>
+            </details>
+          </aside>
+          <div>
+            <section class="glass">
+              <div class="line">
+                <h2>Block rules</h2>
+                <span id="count"></span>
+              </div>
+              <div id="rules"></div>
+            </section>
+            <section class="glass">
+              <div class="line">
+                <h2>Blocked activity</h2>
+                <span id="total"></span>
+              </div>
+              <p>Latest 200 observations in memory. Counts show dropped packets or refused DNS requests.</p>
+              <div id="events"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -13,8 +13,8 @@ test('ss output without sk parses with the local-peer key and sent minus retrans
   assert.deepEqual(
     [...vals.entries()],
     [
-      ['10.1.1.3:4212-203.0.113.7:443', { host: '203.0.113.7', sent: 1000 }],
-      ['10.1.1.3:5212-203.0.113.8:443', { host: '203.0.113.8', sent: 500 }],
+      ['10.1.1.3:4212-203.0.113.7:443', { host: '203.0.113.7', port: 443, sent: 1000 }],
+      ['10.1.1.3:5212-203.0.113.8:443', { host: '203.0.113.8', port: 443, sent: 500 }],
     ],
   );
   // Duplicate local-peers with distinct local ports stay distinct keys.

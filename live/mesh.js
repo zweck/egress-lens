@@ -32,12 +32,16 @@ export function accessList(text, addresses, pins = new Set()) {
     identity = '',
     allowed = false;
   const peers = new Set();
+  const identities = new Map();
   const eligible = new Set();
   function finish() {
     if (section === 'own' && allowed && meshIP(peer) && identity) {
       const fingerprint = createHash('sha256').update(identity).digest('hex');
       eligible.add(fingerprint);
-      if (pins.has(fingerprint)) peers.add(peer);
+      if (pins.has(fingerprint)) {
+        peers.add(peer);
+        identities.set(peer, fingerprint);
+      }
     }
     identity = '';
     peer = '';
@@ -68,7 +72,7 @@ export function accessList(text, addresses, pins = new Set()) {
   if (!meshIP(ip) || !addresses.includes(ip) || !/^[-a-z0-9.]+\.nord$/.test(name))
     throw Error('Meshnet unavailable');
   peers.add(ip);
-  return { ip, peers, eligible, hosts: new Set([ip + ':' + port, name + ':' + port]) };
+  return { ip, peers, identities, eligible, hosts: new Set([ip + ':' + port, name + ':' + port]) };
 }
 
 export function permitted(acl, req) {
@@ -122,7 +126,7 @@ export function bridge(current) {
   });
 }
 
-async function run() {
+export async function listenMesh(listenPort, factory) {
   let acl = null,
     listener;
   async function refresh() {
@@ -131,9 +135,7 @@ async function run() {
         timeout: 5000,
         env: { ...process.env, LC_ALL: 'C', NO_COLOR: '1' },
       });
-      const pins = JSON.parse(
-        await readFile(new URL('../private/mesh-peers.json', import.meta.url), 'utf8'),
-      );
+      const pins = JSON.parse(await readFile(new URL('../private/mesh-peers.json', import.meta.url), 'utf8'));
       if (!Array.isArray(pins) || !pins.length || !pins.every((p) => /^[a-f0-9]{64}$/.test(p)))
         throw Error('Invalid Meshnet pins');
       const next = accessList(
@@ -146,12 +148,13 @@ async function run() {
           listener.close();
           listener.closeAllConnections();
         }
-        listener = bridge(() => acl);
+        listener = factory(() => acl);
         listener.on('error', () => {
           console.error('Meshnet bind failed');
-          process.exit(1);
+          acl = null;
+          listener = null;
         });
-        listener.listen(port, next.ip, () => console.log('Egress Lens Meshnet listener ready'));
+        listener.listen(listenPort, next.ip, () => console.log('Egress Lens Meshnet listener ready'));
       }
       acl = next;
     } catch {
@@ -166,4 +169,5 @@ async function run() {
   }
   await refresh();
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await listenMesh(port, bridge);

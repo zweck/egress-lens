@@ -1,0 +1,4 @@
+{
+  "netflow": { "bind": "192.168.1.25", "exporter": "192.168.1.1", "port": 2055 },
+  "expected": ["192.168.1.15,updates.example"]
+}

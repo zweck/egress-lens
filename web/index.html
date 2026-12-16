@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Egress Lens · Traffic</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="silk" aria-hidden="true">
+      <svg viewBox="0 0 1550 560" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="foil" x1="0" x2=".12" y1="0" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".18" stop-color="#d2d2d2" />
+            <stop offset=".48" stop-color="#929292" />
+            <stop offset=".77" stop-color="#363636" />
+            <stop offset="1" stop-color="#111" />
+          </linearGradient>
+          <linearGradient id="edge" x1=".3" x2=".65" y1=".1" y2=".85">
+            <stop stop-color="#111" />
+            <stop offset=".36" stop-color="#555" />
+            <stop offset=".57" stop-color="#e6e6e6" />
+            <stop offset=".7" stop-color="#fafafa" />
+            <stop offset="1" stop-color="#828282" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#foil)" d="M280 395C785 440 992 -128 1640 99L1640 500H0Z" />
+        <path fill="url(#edge)" d="M490 390C862 300 922 98 1324 165Q1482 190 1640 105V620H0Z" />
+        <path fill="url(#foil)" d="M150 410C710 109 1040 507 1650 -67V560H0Z" />
+        <g id="threads" fill="none" stroke="#fff" stroke-width=".8"></g>
+      </svg>
+    </div>
+    <header>
+      <div class="wrap mast">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="17.6" stroke="currentColor" stroke-width="3" />
+            <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="2" />
+            <circle cx="20" cy="20" r="7.5" fill="currentColor" />
+            <circle cx="22" cy="17" r="2" fill="white" /></svg
+          >Egress Lens
+        </div>
+        <nav aria-label="Dashboard">
+          <button id="traffic" aria-pressed="true"><i data-icon="flow"></i>Traffic</button>
+          <button id="networks" aria-pressed="false"><i data-icon="globe"></i>Networks</button>
+          <button id="payloads" aria-pressed="false"><i data-icon="box"></i>Payloads</button>
+          <button id="devices" aria-pressed="false"><i data-icon="device"></i>Devices</button>
+        </nav>
+        <div class="actions utility">
+          <button id="warnings" class="round" aria-label="Warnings" title="Warnings">
+            <i data-icon="bell"></i>
+          </button>
+          <button id="settings" class="round" aria-label="Monitor settings" title="Monitor settings">
+            <i data-icon="settings"></i>
+          </button>
+          <button id="save" class="primary" disabled aria-label="Export report">
+            <i data-icon="down"></i><span>Export</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <div class="over"><span id="mode">Connecting</span><span id="dates"></span></div>
+          <h1 id="title">Outbound traffic</h1>
+        </div>
+        <div class="actions">
+          <button id="goLive" hidden><i data-icon="flow"></i>Return to live</button>
+          <button id="gatewayChip" hidden>
+            <i data-icon="link"></i><span id="gatewayLabel">Gateway</span>
+          </button>
+          <button id="import"><i data-icon="up"></i>Import</button>
+        </div>
+      </section>
+      <p id="notice" role="alert" hidden></p>
+      <section id="stats" class="glass" aria-label="Traffic summary"></section>
+      <section class="glass" id="networkPanel" hidden>
+        <div class="heading">
+          <h2>Network operators</h2>
+          <span id="netCount"></span>
+        </div>
+        <div id="netSummary"></div>
+        <div id="netRows"></div>
+        <div class="pages">
+          <span id="netPage"></span>
+          <div class="actions">
+            <button class="round" id="netPrev" aria-label="Previous networks">
+              <i data-icon="left"></i>
+            </button>
+            <button class="round" id="netNext" aria-label="Next networks"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div id="netCredits"></div>
+      </section>
+      <div id="payloadIntro" class="glass" hidden></div>
+      <section id="deviceList" class="glass" hidden aria-label="Device inventory"></section>
+      <div class="panel" id="workspace">
+        <section class="list glass">
+          <div class="heading">
+            <h2 id="listTitle">Connections</h2>
+            <span id="total"></span>
+            <div class="actions">
+              <label class="picker"
+                ><i data-icon="sort"></i
+                ><select id="order" aria-label="Sort connections">
+                  <option value="latest">Latest</option>
+                  <option value="bytes">Most sent</option>
+                  <option value="score">Priority</option>
+                </select></label
+              >
+              <button id="pause" class="round" title="Pause updates" aria-label="Pause updates">
+                <i data-icon="pause"></i>
+              </button>
+            </div>
+          </div>
+          <div class="filters">
+            <label
+              ><i data-icon="search"></i
+              ><input
+                type="search"
+                id="search"
+                placeholder="Search traffic"
+                aria-label="Search devices and destinations"
+            /></label>
+            <select id="device" aria-label="Filter device"></select>
+            <select id="status" aria-label="Filter finding">
+              <option value="">All findings</option>
+              <option>Labelled data</option>
+              <option>Sensitive field</option>
+              <option>Telemetry</option>
+              <option>Review</option>
+              <option>Unclassified</option>
+              <option>Expected</option>
+            </select>
+          </div>
+          <div class="columns">
+            <span>Destination</span><span>Finding</span><span>Sent</span><span>Last seen</span>
+          </div>
+          <div id="rows"></div>
+          <div class="pages">
+            <span id="count"></span>
+            <div class="actions">
+              <button id="prev" class="round" aria-label="Previous page"><i data-icon="left"></i></button>
+              <button id="next" class="round" aria-label="Next page"><i data-icon="right"></i></button>
+            </div>
+          </div>
+        </section>
+        <aside id="detail" class="glass" aria-label="Connection inspector"></aside>
+      </div>
+      <footer>
+        <span id="summary"></span>
+        <button id="method">How it works <i data-icon="help"></i></button>
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="dialogTitle">
+      <form method="dialog">
+        <button class="round" aria-label="Close dialog"><i data-icon="close"></i></button>
+      </form>
+      <div id="body"></div>
+      <div id="tools" hidden>
+        <section id="monitor">
+          <strong id="source">Checking coverage…</strong>
+          <p id="coverage"></p>
+          <div id="sharing" class="block" hidden>
+            <strong>Wi-Fi gateway</strong> <span id="sharingState"></span>
+            <p id="sharingHelp"></p>
+            <p id="sharingError" role="alert" hidden></p>
+            <button id="sharingToggle" class="primary" disabled>Enable gateway</button>
+          </div>
+          <div id="recent" hidden></div>
+          <div class="actions block">
+            <button id="inventory">LAN cache</button><button id="router">Router</button>
+          </div>
+        </section>
+        <div class="actions block">
+          <button id="policy">Expected hosts</button><button id="watch" hidden>Watch logs</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

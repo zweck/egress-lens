@@ -1,0 +1,41 @@
+{"timestamp":"2026-12-15T08:00:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1664,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:01:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1728,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:02:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1792,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:03:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1664,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:04:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1728,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:05:00Z","device":"Living room TV","destination":"metrics.streamhub.example","bytes_out":1792,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:10:00Z","device":"Living room TV","destination":"beacon.adsmesh.example","bytes_out":512,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T08:11:00Z","device":"Living room TV","destination":"beacon.adsmesh.example","bytes_out":512,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T08:12:00Z","device":"Living room TV","destination":"beacon.adsmesh.example","bytes_out":512,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T08:13:00Z","device":"Living room TV","destination":"beacon.adsmesh.example","bytes_out":512,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T08:20:00Z","device":"Kitchen speaker","destination":"events.homehub.example","bytes_out":3142,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:22:00Z","device":"Kitchen speaker","destination":"events.homehub.example","bytes_out":3142,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:24:00Z","device":"Kitchen speaker","destination":"events.homehub.example","bytes_out":3142,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:26:00Z","device":"Kitchen speaker","destination":"events.homehub.example","bytes_out":3142,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:28:00Z","device":"Kitchen speaker","destination":"events.homehub.example","bytes_out":3142,"sensitive_category":"","label":"telemetry"}
+{"timestamp":"2026-12-15T08:30:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:31:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:32:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:33:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:34:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:35:00Z","device":"Kitchen speaker","destination":"time.audio.example","bytes_out":120,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T08:40:00Z","device":"Office laptop","destination":"backup.cloudbox.example","bytes_out":1893012,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:43:20Z","device":"Office laptop","destination":"backup.cloudbox.example","bytes_out":null,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:55:00Z","device":"Office laptop","destination":"backup.cloudbox.example","bytes_out":1890000,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:50:00Z","device":"Office laptop","destination":"telemetry.sync.example","bytes_out":800,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:51:30Z","device":"Office laptop","destination":"telemetry.sync.example","bytes_out":800,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:53:00Z","device":"Office laptop","destination":"telemetry.sync.example","bytes_out":800,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:54:30Z","device":"Office laptop","destination":"telemetry.sync.example","bytes_out":800,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T08:56:00Z","device":"Office laptop","destination":"telemetry.sync.example","bytes_out":800,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T09:00:00Z","device":"Studio printer","destination":"updates.firmware.example","bytes_out":1230,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:05:00Z","device":"Studio printer","destination":"updates.firmware.example","bytes_out":1230,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:10:00Z","device":"Studio printer","destination":"updates.firmware.example","bytes_out":1230,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:15:00Z","device":"Studio printer","destination":"updates.firmware.example","bytes_out":1230,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:10:00Z","device":"Studio printer","destination":"vault.transfer.example","bytes_out":640,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T09:20:00Z","device":"Kitchen speaker","destination":"mixed.relay.example","bytes_out":200,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:20:30Z","device":"Kitchen speaker","destination":"mixed.relay.example","bytes_out":400,"sensitive_category":"","label":"suspect"}
+{"timestamp":"2026-12-15T09:30:00Z","device":"Living room TV","destination":"cdn.video.example","bytes_out":18232,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:31:00Z","device":"Living room TV","destination":"cdn.video.example","bytes_out":18020,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T09:32:00Z","device":"Living room TV","destination":"cdn.video.example","bytes_out":18232,"sensitive_category":"","label":"expected"}
+{"timestamp":"2026-12-15T09:33:00Z","device":"Living room TV","destination":"cdn.video.example","bytes_out":18020,"sensitive_category":"","label":"benign"}
+{"timestamp":"2026-12-15T09:40:00Z","device":"Hall camera","destination":"203.0.113.42","bytes_out":824,"sensitive_category":"location","label":"sensitive"}

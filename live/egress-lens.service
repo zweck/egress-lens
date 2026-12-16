@@ -1,0 +1,17 @@
+[Unit]
+Description=Egress Lens local network privacy monitor
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/egress-lens
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8472
+UnsetEnvironment=PASEO_PORT
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,27 @@
+node_modules/
+logs/
+private/
+*.log
+*.jsonl
+*.ndjson
+*.csv
+!eval/fixtures/*.jsonl
+*.pcap*
+.env*
+reports/
+# Local data, generated indexes, certificates and platform files
+web/reputation-data.js
+*.har
+*.pcapng
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.bak
+router-backup-*.json
+egress-lens.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

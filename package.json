@@ -1,0 +1,24 @@
+{
+  "name": "egress-lens",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "networks": "node scripts/networks.js",
+    "scan": "node scan.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "A local dashboard and CLI for inspecting outbound traffic and destination networks.",
+  "license": "0BSD",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zweck/egress-lens.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zweck/egress-lens/issues"
+  }
+}

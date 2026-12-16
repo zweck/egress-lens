@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily refresh of Egress Lens network directories
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

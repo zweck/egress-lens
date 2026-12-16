@@ -1,0 +1,17 @@
+[Unit]
+Description=Egress Lens read-only dashboard on NordVPN Meshnet
+PartOf=graphical-session.target
+After=egress-lens.service
+Wants=egress-lens.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/egress-lens
+ExecStart=/usr/bin/node live/mesh.js
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "dashboard": { "type": "service", "command": "node server.js" },
+    "test": { "command": "node --test" }
+  }
+}

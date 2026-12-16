@@ -93,6 +93,10 @@ Socket sampling can miss short connections, UDP and traffic inside tunnels. Egre
 
 [User guide](docs/guide.md) · [Router integrations](docs/router.md) · [Feedback](docs/feedback.md) · [Evaluation](eval/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
+## Recreate Egress Lens
+
+Use the [standalone build prompt](docs/build-prompt.md) to implement Egress Lens in a fresh workspace. It includes the product requirements, platform boundaries, example data and acceptance tests.
+
 ## License
 
 [Zero-Clause BSD (0BSD)](LICENSE). You may use, modify and distribute the software for any purpose without an attribution requirement. Optional third-party datasets remain subject to their [respective terms](docs/guide.md#ip-analysis).

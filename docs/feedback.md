@@ -31,7 +31,7 @@ validates with `validateDecision()`, serialises concurrent appends, and exposes 
 | --- | --- |
 | `allow` | Expected/trusted destination for this device. Feeds the expected rules on the next monitor tick. |
 | `flag` | Suspicious destination; kept as a labelled example and marked in the dashboard. |
-| `block` | Destination marked suspect; kept as a labelled example and marked in the dashboard. **Records intent only — this release does not enforce blocks or change traffic.** |
+| `block` | **Mark suspect** saves a label and marks the pair in the dashboard. To stop traffic, create a separate [gateway firewall rule](guide.md#filter-gateway-traffic). |
 
 `flag` and `block` do not alter classification or alerting beyond the visible marker. Allow rules
 only suppress review/transfer prompts, as with config `expected` rules; telemetry scores and

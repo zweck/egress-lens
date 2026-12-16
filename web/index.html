@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Egress Lens · Traffic</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/app.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <div class="silk" aria-hidden="true">
@@ -73,6 +73,8 @@
           <button id="scanThreats" hidden>
             <i data-icon="shield"></i><span id="scanLabel">Threat scan</span>
           </button>
+          <button id="pairPhone" hidden>Remote access</button>
+          <button id="logout" hidden>Sign out</button>
           <button id="firewall" hidden>Firewall</button>
           <button id="gatewayChip" hidden>
             <i data-icon="link"></i><span id="gatewayLabel">Gateway</span>
@@ -166,6 +168,7 @@
       </form>
       <div id="body"></div>
       <div id="tools" hidden>
+        <p id="pairedUntil" class="note"></p>
         <section id="monitor">
           <strong id="source">Checking coverage…</strong>
           <p id="coverage"></p>

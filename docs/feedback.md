@@ -2,7 +2,7 @@
 
 The feedback store records the user's decision about a device–host pair. It is an append-only
 JSON Lines file outside Git at `private/feedback.jsonl`, created with directory mode `0700` and
-file mode `0600` on Unix. Windows uses the folder’s access controls. The optional Meshnet bridge exposes current decisions to approved peers.
+file mode `0600` on Unix. Windows uses the folder’s access controls. The optional Meshnet bridge exposes current decisions to paired browsers on approved peers.
 
 ## File format
 
@@ -54,7 +54,7 @@ Content-Type: application/json
 Success returns `200 {"ok":true,"decision":{"device":"TV","host":"metrics.example","action":"allow","at":1797369000000}}`.
 Validation or JSON errors return `400 {"error":"..."}`; an oversized body returns `413`; a
 cross-origin or missing-header request returns `403`. `Cache-Control: no-store` is set on
-responses. The Meshnet bridge remains read-only: GET/HEAD only, never forwards POST.
+responses. The Meshnet bridge handles its own pairing requests and forwards only GET and HEAD to the monitor.
 
 When the dashboard server is not the primary monitor (it proxies to the monitor on
 `127.0.0.1:8472`), it forwards the POST with the same headers and body and relays the status and

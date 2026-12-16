@@ -69,7 +69,9 @@ The default monitor can only see local sockets. To inspect other devices you adm
 
 With the Wi-Fi gateway running, launch `npm run firewall` in a second terminal. Open [Firewall on this PC](http://127.0.0.1:8473/) and approve **Start firewall**. Block a public IPv4 address, a network operator or a domain and its subdomains for one client or all gateway clients. Select a duration or keep the rule until removed. The DNS filter requires client configuration.
 
-[Setup, phone pairing and rollback](docs/guide.md#filter-gateway-traffic) · Review shared addresses before blocking them.
+**Phone access** uses [one 30-day pairing](docs/guide.md#optional-nordvpn-meshnet-dashboard-on-linux) for both the Meshnet dashboard and firewall. On the PC, choose **Remote access → Pair phone**. Sign out from either page or revoke all browsers on the PC. Optional Meshnet and firewall services require Node.js 22.13 or newer with built-in SQLite.
+
+[Setup and rollback](docs/guide.md#filter-gateway-traffic) · Review shared addresses before blocking them.
 
 ![Gateway firewall with synthetic rules and blocked activity](docs/images/firewall.png)
 

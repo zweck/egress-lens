@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto';
+import { Pairing, protect } from './pairing.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -13,36 +13,9 @@ const pages = new Map([
   ['/firewall.css', ['firewall.css', 'text/css']],
   ['/style.css', ['style.css', 'text/css']],
 ]);
-export class Pairing {
-  sessions = new Map();
-  generate(now = Date.now()) {
-    const code = String(randomInt(100000000)).padStart(8, '0');
-    this.pending = { code, expires: now + 120000, remaining: 5 };
-    return code;
-  }
-  exchange(peer, code, now = Date.now()) {
-    const p = this.pending;
-    if (!peer || !p || now >= p.expires || p.remaining <= 0) return null;
-    p.remaining--;
-    if (code !== p.code) return null;
-    this.pending = null;
-    const token = randomBytes(32).toString('hex');
-    this.sessions.set(peer, { token, expires: now + 8 * 3600000 });
-    return token;
-  }
-  valid(peer, header, now = Date.now()) {
-    const session = this.sessions.get(peer);
-    return session && now < session.expires && header === 'Bearer ' + session.token;
-  }
-  revoke() {
-    this.sessions.clear();
-    this.pending = null;
-  }
-}
-
 export function consoleServer(controller, pairing, mesh) {
   const local = !mesh;
-  return createServer({ maxHeaderSize: 8192, requestTimeout: 10000 }, async (req, res) => {
+  const handle = async (req, res, authorized) => {
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
@@ -55,12 +28,9 @@ export function consoleServer(controller, pairing, mesh) {
       res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     const reject = () => json(403, { error: 'Access denied.' });
     const h = req.headers;
-    const peer = () => mesh?.()?.identities.get(req.socket.remoteAddress);
-    const identity = peer();
     if (
-      local
-        ? !['127.0.0.1:8473', 'localhost:8473'].includes(h.host) || req.socket.remoteAddress !== '127.0.0.1'
-        : !identity || !h.host?.endsWith(':8473') || !mesh().hosts.has(h.host.slice(0, -4) + '8472')
+      local &&
+      (!['127.0.0.1:8473', 'localhost:8473'].includes(h.host) || req.socket.remoteAddress !== '127.0.0.1')
     )
       return reject();
     const origin = 'http://' + h.host;
@@ -89,42 +59,31 @@ export function consoleServer(controller, pairing, mesh) {
       const body = JSON.parse(raw);
       if (!body || typeof body.action !== 'string') return reject();
       const { action } = body;
-      if (!local) {
-        if (identity !== peer()) return reject();
-        if (action === 'login') {
-          const token = pairing.exchange(identity, body.code);
-          return token
-            ? json(200, { token })
-            : json(401, { error: 'Invalid or expired code. Pair again on the PC.' });
-        }
-        if (!pairing.valid(identity, h.authorization))
-          return json(401, { error: 'Pair this browser on the PC.' });
-        if (action === 'logout') {
-          pairing.sessions.delete(identity);
-          return json(200, {});
-        }
-        if (!['state', 'add', 'remove'].includes(action)) return reject();
-      }
+      if (!local && (!authorized() || !['state', 'add', 'remove'].includes(action))) return reject();
       if (local && action === 'pair') return json(200, { code: pairing.generate() });
       if (local && action === 'revoke') pairing.revoke();
       if (action !== 'state' && action !== 'revoke') {
         await controller.refresh();
-        if (!local && (identity !== peer() || !pairing.valid(identity, h.authorization))) return reject();
+        if (!local && !authorized()) return reject();
         controller.change(body, local);
       }
-      return json(200, { ...controller.state(), local });
+      return json(200, { ...controller.state(), local, ...(local ? { pairing: pairing.summary() } : {}) });
     } catch (err) {
       if (err instanceof RuleError) return json(400, { error: err.message });
       if (err instanceof SyntaxError) return json(400, { error: 'Invalid JSON.' });
       json(500, { error: 'Firewall update failed. Check the local service and file permissions.' });
     }
-  });
+  };
+  return createServer(
+    { maxHeaderSize: 8192, requestTimeout: 10000 },
+    local ? handle : protect(mesh, port, pairing, handle),
+  );
 }
 
 async function run() {
   if (process.platform !== 'linux') throw Error('Gateway filtering requires Linux.');
   const controller = new Firewall();
-  const pairing = new Pairing();
+  const pairing = Pairing.open();
   const tick = async () => {
     try {
       await controller.refresh();

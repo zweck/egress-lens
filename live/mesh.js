@@ -1,4 +1,5 @@
 // Optional Linux-only front end. Leave the collector and its alert history alone.
+import { Pairing, protect } from './pairing.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
@@ -90,40 +91,43 @@ export function permitted(acl, req) {
   );
 }
 
-export function bridge(current) {
-  return createServer({ maxHeaderSize: 8192, requestTimeout: 10000 }, (req, res) => {
-    if (!permitted(current(), req)) return res.writeHead(403).end();
-    const upstream = request(
-      {
-        hostname: '127.0.0.1',
-        port,
-        method: req.method,
-        path: req.url,
-        headers:
-          req.url === '/live'
-            ? {
-                'X-Egress-Lens': '1',
-                ...(req.headers['accept-encoding']
-                  ? { 'Accept-Encoding': req.headers['accept-encoding'] }
-                  : {}),
-              }
-            : {},
-        timeout: 6000,
-      },
-      (response) => {
-        res.writeHead(response.statusCode, response.headers);
-        response.on('error', () => res.destroy());
-        response.pipe(res);
-      },
-    );
-    upstream.on('timeout', () => upstream.destroy());
-    upstream.on('error', () => {
-      if (!res.headersSent) res.writeHead(503);
-      res.end();
-    });
-    res.on('close', () => upstream.destroy());
-    upstream.end();
-  });
+export function bridge(current, pairing = Pairing.open()) {
+  return createServer(
+    { maxHeaderSize: 8192, requestTimeout: 10000 },
+    protect(current, port, pairing, (req, res) => {
+      if (!permitted(current(), req)) return res.writeHead(403).end();
+      const upstream = request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          method: req.method,
+          path: req.url,
+          headers:
+            req.url === '/live'
+              ? {
+                  'X-Egress-Lens': '1',
+                  ...(req.headers['accept-encoding']
+                    ? { 'Accept-Encoding': req.headers['accept-encoding'] }
+                    : {}),
+                }
+              : {},
+          timeout: 6000,
+        },
+        (response) => {
+          res.writeHead(response.statusCode, response.headers);
+          response.on('error', () => res.destroy());
+          response.pipe(res);
+        },
+      );
+      upstream.on('timeout', () => upstream.destroy());
+      upstream.on('error', () => {
+        if (!res.headersSent) res.writeHead(503);
+        res.end();
+      });
+      res.on('close', () => upstream.destroy());
+      upstream.end();
+    }),
+  );
 }
 
 export async function listenMesh(listenPort, factory) {
@@ -169,5 +173,7 @@ export async function listenMesh(listenPort, factory) {
   }
   await refresh();
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await listenMesh(port, bridge);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pairing = Pairing.open();
+  await listenMesh(port, (current) => bridge(current, pairing));
+}

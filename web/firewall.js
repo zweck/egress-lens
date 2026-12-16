@@ -5,7 +5,9 @@ if (['ip', 'domain', 'asn'].includes(params.get('kind'))) {
   $('target').value = params.get('target') || '';
   $('device').value = params.get('device') || '';
 }
-history.replaceState(null, '', '/');
+const pairingRequested = location.hash === '#pair';
+if (!pairingRequested) history.replaceState(null, '', location.pathname);
+if (location.pathname === '/egress-lens/') import('./session.js');
 $('back').onclick = () => location.assign('http://' + location.hostname + ':8472/');
 let state,
   busy = false,
@@ -86,10 +88,29 @@ function render(s) {
     $('error').textContent = 'Gateway changed. Check the client address again.';
   }
   state = s;
-  $('console').hidden = false;
-  $('login').hidden = true;
+  $('console').hidden = pairingRequested && s.local;
+  if (s.pairing) {
+    const { count, expires, pending } = s.pairing;
+    $('paired').textContent = count
+      ? count + ' paired ' + (count === 1 ? 'browser' : 'browsers') + ' · Next expiry ' + format(expires)
+      : 'No paired browsers';
+    if (!pending && clearCode) {
+      clearTimeout(clearCode);
+      clearCode = undefined;
+      $('code').textContent = 'Code no longer active.';
+    }
+    if (pairingRequested) {
+      document.title = 'Egress Lens · Remote access';
+      document.querySelector('h1').textContent = 'Remote access';
+      $('access').hidden = false;
+      $('scope').textContent = 'Meshnet · Local controls';
+      $('pairTools').hidden = false;
+      return;
+    }
+  }
+
   $('pairTools').hidden = $('power').hidden = !s.local;
-  $('logout').hidden = s.local;
+
   $('scope').textContent = (s.local ? 'Local' : 'Meshnet') + ' · ' + (s.network || 'No gateway profile');
   const off = s.phase === 'off';
   const on = s.phase === 'on';
@@ -132,18 +153,6 @@ function render(s) {
   present('events', s.events, 'No blocked activity recorded.');
   impact();
 }
-function lock() {
-  sessionStorage.removeItem('token');
-  $('login').hidden = false;
-  $('console').hidden = $('logout').hidden = true;
-  state = undefined;
-  $('scope').textContent = 'Meshnet';
-  for (const id of ['rules', 'events', 'clients']) {
-    $(id).replaceChildren();
-    $(id).removeAttribute('data-stamp');
-    $(id).removeAttribute('data-list');
-  }
-}
 async function request(action, options = {}) {
   if (busy) {
     if (action !== 'state') $('error').textContent = 'Still refreshing. Please try again.';
@@ -152,38 +161,39 @@ async function request(action, options = {}) {
   busy = true;
   if (action !== 'state') $('error').textContent = '';
   try {
-    const token = sessionStorage.getItem('token');
-    const response = await fetch('/api', {
+    const response = await fetch('./api', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-Egress-Lens': '1',
-        ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
       body: JSON.stringify({ action, ...options }),
       signal: AbortSignal.timeout(10000),
     });
     const data = await response.json();
-    if (response.status === 401 || response.status === 403) lock();
+    if ([401, 403].includes(response.status) && location.pathname === '/egress-lens/') {
+      document.body.replaceChildren();
+      location.replace(location.pathname);
+      return;
+    }
     if (!response.ok) {
-      if (response.status === 401 && action === 'state' && !token) return;
       throw Error(data.error);
     }
-    if (action === 'login') {
-      sessionStorage.setItem('token', data.token);
-      $('pin').value = '';
-      setTimeout(() => request('state'), 0);
-    } else if (action === 'logout') lock();
-    else if (action === 'pair') {
+    if (action === 'pair') {
       clearTimeout(clearCode);
-      $('code').hidden = false;
+      $('access').hidden = false;
       $('code').textContent = 'Pairing code · ' + data.code + ' · Valid once for two minutes';
       clearCode = setTimeout(() => {
-        $('code').hidden = true;
-        $('code').textContent = '';
+        clearCode = undefined;
+        $('code').textContent = 'Code expired. Select Pair phone for a new code.';
       }, 120000);
     } else {
-      if (action === 'revoke') $('code').hidden = true;
+      if (action === 'revoke') {
+        clearTimeout(clearCode);
+        clearCode = undefined;
+        $('access').hidden = false;
+        $('code').textContent = 'All remote browsers signed out.';
+      }
       if (action === 'add') $('target').value = '';
       render(data);
     }
@@ -198,16 +208,14 @@ async function request(action, options = {}) {
   }
 }
 $('pair').onclick = () => request('pair');
-$('revoke').onclick = () => request('revoke');
-$('logout').onclick = () => request('logout');
+$('revoke').onclick = () => {
+  if (confirm('Sign out all remote browsers on both the dashboard and firewall?')) request('revoke');
+};
+
 $('toggle').onclick = () => {
   if (state.phase === 'off') request('start', { profile: state.profile, dns: $('dns').checked });
   else if (!state.dns || confirm('Restore client DNS settings before stopping the DNS filter. Stop now?'))
     request('stop');
-};
-$('login').onsubmit = (e) => {
-  e.preventDefault();
-  request('login', { code: $('pin').value });
 };
 $('add').onsubmit = (e) => {
   e.preventDefault();
@@ -222,7 +230,13 @@ $('add').onsubmit = (e) => {
     profile: state.profile,
   });
 };
-request('state');
+request('state').then(() => {
+  if (pairingRequested && state?.local) {
+    $('access').hidden = false;
+    $('code').textContent = 'Select Pair phone above to create a single-use code.';
+    $('pair').focus();
+  }
+});
 setInterval(() => {
   if (!document.hidden && state) request('state');
 }, 3000);

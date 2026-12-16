@@ -62,6 +62,9 @@ function size(n) {
   return (n / 1024 ** exp).toFixed(exp ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][exp];
 }
 const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+const meshSession = location.pathname === '/egress-lens/';
+if (meshSession) import('./session.js');
+$('pairPhone').onclick = () => location.assign('http://' + location.hostname + ':8473/#pair');
 const time = (ts) => new Date(ts).toLocaleTimeString('en-GB');
 const date = (ts) =>
   new Date(ts).toLocaleString('en-GB', {
@@ -190,7 +193,7 @@ async function loadDirectory() {
   if (Date.now() < nextRefresh) return;
   nextRefresh = Infinity;
   try {
-    const response = await fetch('/reputation-data.js', {
+    const response = await fetch('./reputation-data.js', {
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(60000),
@@ -1001,7 +1004,12 @@ function leaveLive() {
   live = false;
   paused = false;
   latest = null;
-  $('firewall').hidden = $('gatewayChip').hidden = $('warnings').hidden = $('pause').hidden = true;
+  $('pairPhone').hidden =
+    $('firewall').hidden =
+    $('gatewayChip').hidden =
+    $('warnings').hidden =
+    $('pause').hidden =
+      true;
   generation++;
   $('goLive').hidden = false;
   $('monitor').hidden = true;
@@ -1093,6 +1101,7 @@ async function updateSharing(change = false) {
 }
 $('sharingToggle').onclick = () => updateSharing(true);
 function coverage(snapshot) {
+  $('pairPhone').hidden = !local || snapshot.platform !== 'linux' || location.port !== '8472';
   $('firewall').hidden = snapshot.platform !== 'linux' || location.port !== '8472';
   void updateSharing();
   const {
@@ -1262,11 +1271,16 @@ $('router').onclick = async () => {
 };
 async function poll(token) {
   try {
-    const response = await fetch('/live', {
+    const response = await fetch('./live', {
       headers: { 'X-Egress-Lens': '1' },
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
+    if (meshSession && [401, 403].includes(response.status)) {
+      document.body.replaceChildren();
+      location.replace(location.pathname);
+      return;
+    }
     if (!response.ok) throw Error();
     const state = await response.json();
     if (token !== generation || paused) return;

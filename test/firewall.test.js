@@ -8,7 +8,8 @@ import { PassThrough } from 'node:stream';
 import { request } from 'node:http';
 import { compile, makeRule, normalize, deviceAllowed, directory } from '../live/firewall-rules.js';
 import { Firewall } from '../live/firewall-controller.js';
-import { Pairing, consoleServer } from '../live/firewall.js';
+import { consoleServer } from '../live/firewall.js';
+import { Pairing } from '../live/pairing.js';
 const info = { key: 'home', network: '10.12.0.0/24', address: '10.12.0.2', router: '10.12.0.1', phase: 'on' };
 const input = { kind: 'domain', target: 'Example.ORG.', device: '10.12.0.5', minutes: 15 };
 test('strict destinations, IDNA and gateway scope', () => {
@@ -102,11 +103,11 @@ test('single-use codes, guess limit, peer identity, expiration and revocation', 
   const fresh = p.generate(0);
   const token = p.exchange('a', fresh, 500);
   assert.equal(p.exchange('a', fresh, 600), null);
-  assert.ok(p.valid('a', 'Bearer ' + token, 700));
-  assert.ok(!p.valid('b', 'Bearer ' + token, 700));
-  assert.ok(!p.valid('a', 'Bearer ' + token, 30000000));
+  assert.ok(p.expires('a', token, 700));
+  assert.ok(!p.expires('b', token, 700));
+  assert.ok(!p.expires('a', token, 500 + 30 * 86400000));
   p.revoke();
-  assert.ok(!p.valid('a', 'Bearer ' + token, 700));
+  assert.ok(!p.expires('a', token, 700));
 });
 test('Mesh API restricts origins, sessions and desktop-only controls', async (t) => {
   const p = new Pairing();
@@ -127,7 +128,7 @@ test('Mesh API restricts origins, sessions and desktop-only controls', async (t)
           hostname: '127.0.0.1',
           port: server.address().port,
           method: 'POST',
-          path: '/api',
+          path: '/egress-lens/api',
           headers: {
             host,
             origin: 'http://' + host,
@@ -146,7 +147,7 @@ test('Mesh API restricts origins, sessions and desktop-only controls', async (t)
     });
   }
   assert.equal(await api('state'), 401);
-  const auth = { authorization: 'Bearer ' + p.exchange('a', p.generate()) };
+  const auth = { cookie: 'el_session=' + p.exchange('a', p.generate()) };
   assert.equal(await api('state', auth), 200);
   for (const action of ['start', 'stop', 'pair', 'revoke']) assert.equal(await api(action, auth), 403);
   assert.equal(await api('add', { ...auth, origin: 'http://other.example' }), 403);

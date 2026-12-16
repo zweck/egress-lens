@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Egress Lens · Firewall</title>
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/firewall.css" />
-    <script type="module" src="/firewall.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./firewall.css" />
+    <script type="module" src="./firewall.js"></script>
   </head>
   <body>
     <div class="silk" aria-hidden="true">
@@ -60,25 +60,15 @@
         </div>
       </section>
       <p id="error" role="alert"></p>
-      <p id="code" class="glass" hidden></p>
-      <form class="glass" id="login" hidden>
-        <h2>Pair this browser</h2>
+      <section id="access" class="glass" hidden>
+        <h2>Browser pairing</h2>
         <p>
-          Open Firewall on the PC and select Pair phone. Enter the eight-digit code here for eight hours of
-          rule access.
+          On your phone, open the Meshnet dashboard or firewall and enter this code. This pairs the browser
+          for 30 days and allows it to view traffic and manage firewall rules.
         </p>
-        <div class="actions">
-          <input
-            id="pin"
-            aria-label="Pairing code"
-            inputmode="numeric"
-            pattern="[0-9]{8}"
-            required
-            maxlength="8"
-            autocomplete="one-time-code"
-          /><button class="primary">Pair</button>
-        </div>
-      </form>
+        <p id="code" aria-live="polite"></p>
+        <p id="paired"></p>
+      </section>
       <div id="console" hidden>
         <section class="glass line" id="status">
           <div>

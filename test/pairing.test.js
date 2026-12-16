@@ -9,9 +9,13 @@ import { Pairing, lifetime } from '../live/pairing.js';
 import { bridge } from '../live/mesh.js';
 import { consoleServer } from '../live/firewall.js';
 
-function storage(t) {
+function storage(t, cleanup = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'egress-pair-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => {
+    // Close every SQLite handle before removing the file on Windows.
+    cleanup();
+    rmSync(dir, { recursive: true, force: true });
+  });
   return join(dir, 'access.sqlite');
 }
 test('pairing survives service and browser restarts for exactly 30 days', (t) => {
@@ -36,7 +40,11 @@ test('pairing survives service and browser restarts for exactly 30 days', (t) =>
   reopened.db.close();
 });
 test('shared Meshnet guard locks both apps, protects live data and revokes both ports', async (t) => {
-  const file = storage(t);
+  const file = storage(t, () => {
+    for (const s of Object.values(servers)) s.close();
+    authority.db.close();
+    secondary.db.close();
+  });
   const authority = new Pairing(file);
   const secondary = new Pairing(file);
   const acl = {
@@ -52,11 +60,6 @@ test('shared Meshnet guard locks both apps, protects live data and revokes both 
     s.listen(0, '127.0.0.1');
     await once(s, 'listening');
   }
-  t.after(() => {
-    for (const s of Object.values(servers)) s.close();
-    authority.db.close();
-    secondary.db.close();
-  });
   function call(port, path, body, cookie, headers = {}) {
     const host = 'test.nord:' + port;
     return new Promise((resolve, reject) => {
